@@ -87,6 +87,21 @@
   background: #f3edff;
 }
 
+.chart-icon.red {
+  color: #e11d48;
+  background: #ffe9ee;
+}
+
+.chart-icon.amber {
+  color: #d97706;
+  background: #fff4e5;
+}
+
+.chart-icon.teal {
+  color: #0d9488;
+  background: #e0f7f4;
+}
+
 .chart-container {
   position: relative;
   width: 100%;
@@ -95,6 +110,10 @@
 
 .doughnut-container {
   height: 260px;
+}
+
+.chart-container.tall {
+  height: 340px;
 }
 
 .line-container {
@@ -136,8 +155,9 @@
     padding: 15px;
   }
 
-  .chart-container {
-    height: 240px;
+  .chart-container,
+  .chart-container.tall {
+    height: 260px;
   }
 
   .doughnut-container {

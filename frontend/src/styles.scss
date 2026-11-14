@@ -13,3 +13,22 @@ body {
   min-width: 320px;
   background: #f5f7fb;
 }
+
+/*
+ * Chat aberto (telas largas): a página passa a rolar dentro de uma coluna ao
+ * lado do painel. Assim a barra de rolagem da página fica à esquerda do chat
+ * e a do chat fica à direita. Em telas estreitas o painel cobre a página.
+ */
+@media (min-width: 993px) {
+  body.chat-aberto {
+    overflow: hidden;
+  }
+
+  body.chat-aberto app-root {
+    display: block;
+    width: calc(100vw - var(--chat-largura, 430px));
+    height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+}

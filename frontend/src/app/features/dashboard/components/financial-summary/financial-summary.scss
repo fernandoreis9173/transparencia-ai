@@ -5,7 +5,8 @@
 
 .summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Colunas conforme o espaço disponível (com o chat aberto a página fica mais estreita). */
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
   gap: 16px;
 }
 
@@ -64,10 +65,13 @@
 .card-value {
   margin-top: 18px;
   color: #172b4d;
-  font-size: clamp(17px, 1.6vw, 24px);
+  font-size: clamp(15px, 1.2vw, 20px);
   font-weight: 700;
   letter-spacing: -0.6px;
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .card-footer {
@@ -114,12 +118,6 @@
 @keyframes loading {
   to {
     background-position: -200% 0;
-  }
-}
-
-@media (max-width: 1200px) {
-  .summary-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

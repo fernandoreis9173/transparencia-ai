@@ -116,18 +116,13 @@ def montar_filtros(
         condicoes.append("situacao_pagamento = %s")
         params.append(filtros.situacao_pagamento)
 
-    if incluir_filtro_anomalias:
-        if filtros.apenas_anomalias is True:
-            condicoes.append(
-                "liquidado_maior_que_empenhado = TRUE"
-            )
-        elif filtros.apenas_anomalias is False:
-            condicoes.append(
-                "("
-                "liquidado_maior_que_empenhado = FALSE "
-                "OR liquidado_maior_que_empenhado IS NULL"
-                ")"
-            )
+    # apenas_anomalias=True restringe às anomalias. False e None
+    # (o front envia False por padrão) significam "sem restrição":
+    # nenhuma condição é adicionada. Mesma semântica de routes/chat.py.
+    if incluir_filtro_anomalias and filtros.apenas_anomalias is True:
+        condicoes.append(
+            "liquidado_maior_que_empenhado = TRUE"
+        )
 
     where = (
         " WHERE " + " AND ".join(condicoes)
@@ -178,6 +173,38 @@ def obter_resumo(
 
     resultados = consultar(sql, params)
     return resultados[0]
+
+
+# ============================================================
+# CONTAGENS DA BASE
+# ============================================================
+
+@router.get("/contagens")
+def obter_contagens(
+    filtros: FiltrosAnalytics = Depends(),
+):
+    """
+    Quantidades da população filtrada.
+
+    - quantidade_registros: linhas de despesa (uma por favorecido/empenho).
+    - quantidade_empenhos: empenhos distintos. num_empenho não é único
+      na origem (é sequencial por unidade orçamentária), então a
+      identidade usada é (ano_exercicio, cod_uo, num_empenho).
+    - quantidade_unidades e quantidade_orgaos: valores distintos.
+    """
+    where, params = montar_filtros(filtros)
+
+    sql = """
+        SELECT
+            COUNT(*) AS quantidade_registros,
+            COUNT(DISTINCT (ano_exercicio, cod_uo, num_empenho))
+                AS quantidade_empenhos,
+            COUNT(DISTINCT cod_uo) AS quantidade_unidades,
+            COUNT(DISTINCT cod_orgao) AS quantidade_orgaos
+        FROM analytics.vw_despesas_analitica
+    """ + where + ";"
+
+    return consultar(sql, params)[0]
 
 
 # ============================================================
@@ -375,8 +402,18 @@ def obter_situacao_pagamento(
 
 @router.get("/anomalias")
 def obter_anomalias(
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     filtros: FiltrosAnalytics = Depends(),
 ):
+    """
+    Lista paginada dos registros com liquidado maior que empenhado.
+
+    Resposta: {items, total, limit, offset, has_next}. O total conta
+    todos os registros que atendem aos filtros, não só a página.
+    A ordenação é determinística: maior diferença primeiro e o id do
+    registro como desempate.
+    """
     where, params = montar_filtros(
         filtros,
         condicoes_iniciais=[
@@ -385,7 +422,13 @@ def obter_anomalias(
         incluir_filtro_anomalias=False,
     )
 
-    sql = """
+    sql_total = (
+        "SELECT COUNT(*) AS total "
+        "FROM analytics.vw_despesas_analitica"
+        + where + ";"
+    )
+
+    sql_itens = """
         SELECT
             ano_exercicio,
             num_empenho,
@@ -403,10 +446,20 @@ def obter_anomalias(
             liquidado_maior_que_empenhado
         FROM analytics.vw_despesas_analitica
     """ + where + """
-        ORDER BY diferenca_liquidado_empenhado DESC;
+        ORDER BY diferenca_liquidado_empenhado DESC, id ASC
+        LIMIT %s OFFSET %s;
     """
 
-    return consultar(sql, params)
+    total = int(consultar(sql_total, params)[0]["total"])
+    itens = consultar(sql_itens, params + (limit, offset))
+
+    return {
+        "items": itens,
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+        "has_next": offset + len(itens) < total,
+    }
 
 
 # ============================================================

@@ -1,0 +1,91 @@
+<section class="expense-card">
+  <header class="expense-header">
+    <div>
+      <h2>Registros sinalizados para análise</h2>
+      <p>
+        {{ total() | number: '1.0-0' : 'pt-BR' }} empenhos com valor liquidado maior que o
+        empenhado. A sinalização exige verificação e não comprova irregularidade.
+      </p>
+    </div>
+
+    <p-button
+      label="Atualizar"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="carregando()"
+      (onClick)="carregarPagina()"
+    />
+  </header>
+
+  @if (erro()) {
+    <div class="alert alert-danger m-3">
+      Não foi possível carregar as anomalias.
+      <button class="btn btn-sm btn-outline-danger ms-2" (click)="carregarPagina()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  <p-table
+    [value]="itens()"
+    [lazy]="true"
+    [lazyLoadOnInit]="false"
+    (onLazyLoad)="aoMudarPagina($event)"
+    [loading]="carregando()"
+    [paginator]="true"
+    [rows]="linhas()"
+    [first]="primeiro()"
+    [totalRecords]="total()"
+    [rowsPerPageOptions]="[10, 25, 50, 100]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first} a {last} de {totalRecords} registros"
+    [scrollable]="true"
+    [tableStyle]="{ 'min-width': '64rem' }"
+    size="small"
+    [stripedRows]="true"
+  >
+    <ng-template #header>
+      <tr>
+        <th>Empenho</th>
+        <th>Data</th>
+        <th>Favorecido</th>
+        <th>Unidade orçamentária</th>
+        <th class="text-end">Empenhado</th>
+        <th class="text-end">Liquidado</th>
+        <th class="text-end">Diferença</th>
+        <th class="text-end">Pago</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-item>
+      <tr>
+        <td><strong class="empenho-number">{{ item.num_empenho }}</strong></td>
+        <td>{{ item.data_registro_empenho | date: 'dd/MM/yyyy' }}</td>
+        <td class="cell-text">{{ item.nome_favorecido }}</td>
+        <td class="cell-text">{{ item.nome_uo }}</td>
+        <td class="text-end money">
+          {{ item.vl_empenhado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+        </td>
+        <td class="text-end money">
+          {{ item.vl_liquidado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+        </td>
+        <td class="text-end money">
+          <span class="status-badge status-warning">
+            +{{ item.diferenca_liquidado_empenhado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+          </span>
+        </td>
+        <td class="text-end money">
+          {{ item.vl_pago | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="8"><div class="table-state">Nenhuma anomalia encontrada para os filtros.</div></td>
+      </tr>
+    </ng-template>
+  </p-table>
+</section>

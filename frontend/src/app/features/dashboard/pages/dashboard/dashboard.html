@@ -18,122 +18,104 @@
   </div>
 </header>
 
-<div class="sample-notice">
-  <i class="bi bi-info-circle-fill"></i>
-  <span>
-    Dados demonstrativos: amostra de desenvolvimento com 110 empenhos.
-    Não representa o total de despesas do Estado.
-  </span>
-</div>
-
 <!-- Filtros do dashboard e do assistente -->
 <section class="dashboard-filters">
   <div class="filters-heading">
     <div>
       <h2>Filtros da consulta</h2>
       <p>
-        As perguntas ao assistente utilizarão os filtros selecionados.
+        Os indicadores, gráficos, tabelas e o assistente utilizam os filtros selecionados.
       </p>
     </div>
 
-    <button
-      type="button"
-      class="btn btn-outline-secondary btn-sm"
-      (click)="limparFiltros()"
-    >
-      <i class="bi bi-x-circle me-1"></i>
-      Limpar filtros
-    </button>
+    <p-button
+      label="Limpar filtros"
+      icon="pi pi-filter-slash"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      (onClick)="limparFiltros()"
+    />
   </div>
 
   <div class="row g-3">
     <!-- Ano de exercício -->
     <div class="col-12 col-md-4">
-      <label for="anoExercicio" class="form-label">
-        Ano de exercício
-      </label>
-
-      <select
-        id="anoExercicio"
-        name="anoExercicio"
-        class="form-select"
+      <label for="anoExercicio" class="form-label">Ano de exercício</label>
+      <p-select
+        inputId="anoExercicio"
+        class="w-100"
+        styleClass="w-100"
+        [options]="opcoesAno"
+        optionLabel="label"
+        optionValue="value"
         [(ngModel)]="filtrosChat.ano_exercicio"
         (ngModelChange)="aplicarFiltros()"
-      >
-        <option [ngValue]="null">Todos os anos</option>
-        <option [ngValue]="2025">2025</option>
-      </select>
+      />
     </div>
 
     <!-- Unidade orçamentária -->
     <div class="col-12 col-md-4">
-      <label for="codUo" class="form-label">
-        Código da unidade orçamentária
-      </label>
-
-      <input
-        id="codUo"
-        name="codUo"
-        type="text"
-        class="form-control"
-        placeholder="Digite o código da UO"
-        maxlength="30"
+      <label for="codUo" class="form-label">Unidade orçamentária</label>
+      <p-select
+        inputId="codUo"
+        class="w-100"
+        styleClass="w-100"
+        [options]="opcoesUo()"
+        optionLabel="label"
+        optionValue="value"
+        [filter]="true"
+        filterBy="label"
+        [showClear]="true"
+        [loading]="carregandoUo()"
+        placeholder="Todas as unidades"
+        filterPlaceholder="Buscar por código ou nome"
+        emptyFilterMessage="Nenhuma unidade encontrada"
         [(ngModel)]="filtrosChat.cod_uo"
-        (change)="aplicarFiltros()"
+        (ngModelChange)="aplicarFiltros()"
       />
     </div>
 
     <!-- Favorecido -->
     <div class="col-12 col-md-4">
-      <label for="favorecido" class="form-label">
-        Favorecido
-      </label>
-
+      <label for="favorecido" class="form-label">Favorecido</label>
       <input
         id="favorecido"
         name="favorecido"
         type="text"
-        class="form-control"
+        pInputText
+        class="w-100"
         placeholder="Nome do favorecido"
         maxlength="200"
         [(ngModel)]="filtrosChat.nome_favorecido"
-        (change)="aplicarFiltros()"
+        (ngModelChange)="aoDigitarFavorecido()"
       />
     </div>
 
     <!-- Situação do pagamento -->
     <div class="col-12 col-md-6">
-      <label for="situacaoPagamento" class="form-label">
-        Situação do pagamento
-      </label>
-
-      <select
-        id="situacaoPagamento"
-        name="situacaoPagamento"
-        class="form-select"
+      <label for="situacaoPagamento" class="form-label">Situação do pagamento</label>
+      <p-select
+        inputId="situacaoPagamento"
+        class="w-100"
+        styleClass="w-100"
+        [options]="opcoesSituacao"
+        optionLabel="label"
+        optionValue="value"
         [(ngModel)]="filtrosChat.situacao_pagamento"
         (ngModelChange)="aplicarFiltros()"
-      >
-        <option [ngValue]="null">Todas as situações</option>
-        <option value="NAO_PAGO">Não pago</option>
-        <option value="PAGAMENTO_PARCIAL">Pagamento parcial</option>
-        <option value="PAGO">Pago</option>
-      </select>
+      />
     </div>
 
     <!-- Filtro de anomalias -->
     <div class="col-12 col-md-6 d-flex align-items-end">
-      <div class="form-check mb-2">
-        <input
-          id="apenasAnomalias"
-          name="apenasAnomalias"
-          type="checkbox"
-          class="form-check-input"
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <p-toggleswitch
+          inputId="apenasAnomalias"
           [(ngModel)]="filtrosChat.apenas_anomalias"
           (ngModelChange)="aplicarFiltros()"
         />
-
-        <label for="apenasAnomalias" class="form-check-label">
+        <label for="apenasAnomalias" class="mb-0">
           Exibir apenas registros sinalizados para análise
         </label>
       </div>
@@ -141,12 +123,19 @@
   </div>
 </section>
 
-<!-- Indicadores financeiros -->
-<app-financial-summary
+<!-- Quantidades da base filtrada -->
+<app-dataset-stats
   [filtros]="filtrosChat"
-></app-financial-summary>
+></app-dataset-stats>
 
-<!-- Gráficos, tabela e assistente -->
+<!-- Indicadores financeiros -->
+<div class="summary-spacing">
+  <app-financial-summary
+    [filtros]="filtrosChat"
+  ></app-financial-summary>
+</div>
+
+<!-- Gráficos e tabelas -->
 <div class="dashboard-content">
   <section class="dashboard-data">
     <app-expense-charts
@@ -156,9 +145,16 @@
     <app-expense-table
       [filtros]="filtrosChat"
     ></app-expense-table>
-  </section>
 
-  <aside class="dashboard-chat">
-    <app-ai-chat [filtros]="filtrosChat"></app-ai-chat>
-  </aside>
+    <app-ranking-tables
+      [filtros]="filtrosChat"
+    ></app-ranking-tables>
+
+    <app-anomalias-table
+      [filtros]="filtrosChat"
+    ></app-anomalias-table>
+  </section>
 </div>
+
+<!-- Assistente flutuante (botão no canto direito + painel lateral) -->
+<app-ai-chat [filtros]="filtrosChat"></app-ai-chat>

@@ -527,6 +527,8 @@ class DespesasExtractor:
             )
 
         # Identifica conflitos na chave completa.
+        # Registros divergentes são preservados para auditoria.
+
         conflitos = df.duplicated(
             subset=chave,
             keep=False
@@ -538,10 +540,10 @@ class DespesasExtractor:
                 dropna=False
             )
 
-            for identificador, registros_grupo in grupos:
-                if len(registros_grupo) <= 1:
-                    continue
+            total_grupos = 0
+            total_linhas = 0
 
+            for identificador, registros_grupo in grupos:
                 divergentes = [
                     coluna
                     for coluna in df.columns
@@ -551,24 +553,16 @@ class DespesasExtractor:
                 ]
 
                 if divergentes:
-                    print("\nDUPLICIDADE CONFLITANTE")
+                    total_grupos += 1
+                    total_linhas += len(registros_grupo)
+
+                    print("\nDUPLICIDADE CONFLITANTE PRESERVADA")
                     print(f"Chave: {identificador}")
                     print(f"Colunas divergentes: {divergentes}")
 
-                    colunas_exibicao = list(
-                        dict.fromkeys(chave + divergentes)
-                    )
-
-                    print(
-                        registros_grupo[colunas_exibicao]
-                        .to_string(index=False)
-                    )
-
-                    break
-
-            raise DuplicidadeConflitanteError(
-                f"{int(conflitos.sum())} linhas compartilham "
-                f"a chave {chave} com conteúdos diferentes."
+            print(
+                f"\nAUDITORIA: {total_grupos} grupos conflitantes, "
+                f"{total_linhas} linhas preservadas."
             )
 
         return df.reset_index(drop=True), removidas

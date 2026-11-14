@@ -1,5 +1,7 @@
 
 import logging
+import time
+from collections.abc import Callable
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -7,16 +9,10 @@ from src.api.services.gemini_service import (
     classificar_pergunta,
     gerar_resposta as gerar_resposta_gemini,
 )
+from src.api.services.glossario import texto_explicativo
 from src.api.services.openai_service import gerar_resposta_openai
 
 logger = logging.getLogger(__name__)
-
-
-AVISO_AMOSTRA = (
-    "Os resultados são baseados em uma amostra de desenvolvimento "
-    "com 110 empenhos e não representam a totalidade das despesas "
-    "do Estado de São Paulo."
-)
 
 
 def formatar_brl(valor) -> str:
@@ -80,7 +76,6 @@ def gerar_fallback_listagem_pagamentos(dados: dict) -> str:
             f"registros, mas apenas {len(empenhos)} são exibidos nesta resposta."
         )
 
-    linhas.extend(["", AVISO_AMOSTRA])
     return "\n".join(linhas)
 
 
@@ -107,8 +102,6 @@ def gerar_fallback_resumo(dados) -> str:
         "",
         f"Registros sinalizados para análise: "
         f"{formatar_quantidade(registro.get('quantidade_anomalias'))}",
-        "",
-        AVISO_AMOSTRA,
     ]
     return "\n".join(linhas)
 
@@ -140,7 +133,6 @@ def gerar_fallback_situacao_pagamento(dados) -> str:
             "",
         ])
 
-    linhas.append(AVISO_AMOSTRA)
     return "\n".join(linhas)
 
 
@@ -236,11 +228,13 @@ def gerar_fallback_listagem(dados, intencao: str) -> str:
                 "",
             ])
 
-    linhas.extend(["", AVISO_AMOSTRA])
     return "\n".join(linhas)
 
 
 def gerar_fallback(dados, intencao: str) -> str:
+    if intencao == "conceito" and isinstance(dados, dict):
+        return texto_explicativo(dados.get("glossario") or {}, dados.get("resumo_da_base"))
+
     if (
         intencao == "situacao_pagamento"
         and isinstance(dados, dict)
@@ -282,12 +276,121 @@ def resposta_indisponivel(resposta: str | None) -> bool:
     )
 
 
+# ------------------------------------------------------------
+# Disjuntor por provedor
+#
+# Quando um provedor falha por motivo que não se resolve em segundos
+# (sem créditos, chave inválida, quota esgotada), as próximas perguntas
+# pulam esse provedor por um tempo em vez de esperar a falha de novo.
+# ------------------------------------------------------------
+
+_bloqueados_ate: dict[str, float] = {}
+
+PAUSA_PERMANENTE = 600   # sem créditos, chave inválida ou sem permissão
+PAUSA_QUOTA = 120        # limite de taxa temporário
+PAUSA_INSTAVEL = 60      # 503, timeout e falhas de rede
+
+
+def _segundos_de_pausa(erro: Exception) -> int:
+    texto = f"{type(erro).__name__} {erro}".casefold()
+
+    if any(
+        marca in texto
+        for marca in (
+            "insufficient_quota",
+            "credit_balance",
+            "no credits",
+            "billing",
+            "api key",
+            "api_key",
+            "permission_denied",
+            "unauthenticated",
+            "authenticationerror",
+            "não configurad",
+            "nao configurad",
+        )
+    ):
+        return PAUSA_PERMANENTE
+
+    if "429" in texto or "resource_exhausted" in texto or "ratelimit" in texto:
+        return PAUSA_QUOTA
+
+    return PAUSA_INSTAVEL
+
+
+def _provedor_pausado(nome: str) -> bool:
+    return _bloqueados_ate.get(nome, 0.0) > time.monotonic()
+
+
+def _motivo_curto(erro: Exception) -> str:
+    segundos = _segundos_de_pausa(erro)
+
+    if segundos == PAUSA_PERMANENTE:
+        return "sem créditos ou chave inválida"
+
+    if segundos == PAUSA_QUOTA:
+        return "limite de uso atingido"
+
+    return "indisponível no momento"
+
+
+def _pausar_provedor(nome: str, erro: Exception) -> None:
+    segundos = _segundos_de_pausa(erro)
+    _bloqueados_ate[nome] = time.monotonic() + segundos
+    logger.warning(
+        "%s indisponível (%s). Será ignorado por %ss.",
+        nome,
+        type(erro).__name__,
+        segundos,
+    )
+
+
+def reiniciar_disjuntores() -> None:
+    """Limpa as pausas dos provedores (usado em testes)."""
+    _bloqueados_ate.clear()
+
+
+# Callback de progresso: ao_status(etapa, estado, detalhe)
+#   etapa:  "gemini" | "openai" | "postgresql"
+#   estado: "verificando" | "indisponivel" | "pulado" | "respondido"
+AoStatus = Callable[[str, str, str | None], None]
+
+
+def gerar_resposta_local(dados: list | dict, intencao: str) -> dict:
+    """
+    Resposta montada só com os dados do PostgreSQL, sem chamar IA.
+    Usada quando a resposta é uma tabela de empenhos (a tabela já traz tudo)
+    e como último recurso quando os provedores de IA falham.
+    """
+    return {
+        "resposta": gerar_fallback(dados, intencao),
+        "provedor": "postgresql",
+    }
+
+
 def gerar_resposta(
     pergunta: str,
     intencao: str,
     dados: list | dict,
     filtros_aplicados: dict,
+    ao_status: AoStatus | None = None,
 ) -> dict:
+    """
+    Tenta Gemini, depois OpenAI, e por fim a resposta formatada localmente
+    com os dados do PostgreSQL. Cada provedor tem tempo limite, e um
+    provedor que falhou por quota, chave ou indisponibilidade fica em
+    pausa para que as próximas perguntas respondam rápido.
+
+    ao_status, se informado, recebe o andamento de cada etapa.
+    """
+
+    def avisar(etapa: str, estado: str, detalhe: str | None = None) -> None:
+        if ao_status is not None:
+            try:
+                ao_status(etapa, estado, detalhe)
+            except Exception:
+                logger.exception("Falha ao informar o andamento da resposta.")
+
     argumentos = {
         "pergunta": pergunta,
         "intencao": intencao,
@@ -295,35 +398,44 @@ def gerar_resposta(
         "filtros_aplicados": filtros_aplicados,
     }
 
-    try:
-        resposta = gerar_resposta_gemini(**argumentos)
+    provedores = (
+        ("gemini", lambda: gerar_resposta_gemini(**argumentos, estrito=True)),
+        ("openai", lambda: gerar_resposta_openai(**argumentos)),
+    )
 
-        if not resposta_indisponivel(resposta):
-            logger.info("Resposta gerada pelo Gemini.")
-            return {"resposta": resposta.strip(), "provedor": "gemini"}
+    for nome, chamar in provedores:
+        if _provedor_pausado(nome):
+            logger.info("%s em pausa. Pulando.", nome)
+            avisar(nome, "pulado", "em pausa por falhas recentes")
+            continue
 
-        logger.warning("Gemini indisponível. Tentando OpenAI.")
+        avisar(nome, "verificando")
 
-    except Exception:
-        logger.exception("Falha no Gemini. Tentando OpenAI.")
+        try:
+            resposta = chamar()
 
-    try:
-        resposta = gerar_resposta_openai(**argumentos)
+            if not resposta_indisponivel(resposta):
+                logger.info("Resposta gerada por %s.", nome)
+                avisar(nome, "respondido")
+                return {"resposta": resposta.strip(), "provedor": nome}
 
-        if not resposta_indisponivel(resposta):
-            logger.info("Resposta gerada pela OpenAI.")
-            return {"resposta": resposta.strip(), "provedor": "openai"}
+            logger.warning("%s devolveu resposta vazia ou indisponível.", nome)
+            erro = RuntimeError("resposta indisponível")
+            _pausar_provedor(nome, erro)
+            avisar(nome, "indisponivel", _motivo_curto(erro))
 
-        logger.warning("OpenAI retornou uma mensagem de indisponibilidade.")
+        except Exception as erro:
+            _pausar_provedor(nome, erro)
+            avisar(nome, "indisponivel", _motivo_curto(erro))
 
-    except Exception:
-        logger.exception("Falha na OpenAI.")
-
-    logger.warning("Usando resposta formatada localmente.")
-    return {
+    logger.warning("Usando resposta formatada localmente com os dados do PostgreSQL.")
+    avisar("postgresql", "verificando")
+    resposta_local = {
         "resposta": gerar_fallback(dados, intencao),
         "provedor": "postgresql_fallback",
     }
+    avisar("postgresql", "respondido")
+    return resposta_local
 
 
-__all__ = ["classificar_pergunta", "gerar_resposta"]
+__all__ = ["classificar_pergunta", "gerar_resposta", "gerar_resposta_local"]

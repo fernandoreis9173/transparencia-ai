@@ -1,197 +1,344 @@
+<!-- Botão flutuante -->
+@if (!aberto()) {
+  <button
+    type="button"
+    class="chat-fab"
+    (click)="abrir()"
+    aria-label="Abrir o assistente de despesas"
+    title="Assistente de Despesas Públicas"
+  >
+    <i class="bi bi-chat-dots-fill"></i>
 
-<section class="chat-container">
+    @if (naoLidas() > 0) {
+      <span class="chat-fab-badge" aria-label="Respostas novas">{{ naoLidas() }}</span>
+    } @else if (carregando()) {
+      <span class="chat-fab-badge pulsing" aria-label="Consultando"></span>
+    }
+  </button>
+}
+
+<!-- Painel lateral (permanece montado ao minimizar, preservando o histórico) -->
+<aside
+  class="chat-panel"
+  [class.aberto]="aberto()"
+  [class.expandido]="expandido()"
+  [attr.aria-hidden]="!aberto()"
+  [attr.inert]="aberto() ? null : ''"
+  role="dialog"
+  aria-label="Assistente de Despesas Públicas"
+>
   <header class="chat-header">
     <div class="chat-icon">
       <i class="bi bi-robot"></i>
     </div>
 
-    <div>
-      <h2>Assistente de Despesas Públicas</h2>
-      <p>
-        Faça perguntas sobre os dados de execução das despesas públicas.
-      </p>
+    <div class="chat-title">
+      <h2>Assistente de Despesas</h2>
+      <p>{{ vendoHistorico() ? 'Conversas anteriores' : (conversaAtiva()?.titulo ?? 'Nova conversa') }}</p>
+    </div>
+
+    <div class="chat-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        [class.ativo]="vendoHistorico()"
+        (click)="alternarHistorico()"
+        title="Últimas conversas"
+        aria-label="Últimas conversas"
+      >
+        <i class="bi bi-clock-history"></i>
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="novaConversa()"
+        title="Nova conversa"
+        aria-label="Nova conversa"
+      >
+        <i class="bi bi-plus-lg"></i>
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="alternarExpandido()"
+        [title]="expandido() ? 'Reduzir' : 'Expandir'"
+        [attr.aria-label]="expandido() ? 'Reduzir painel' : 'Expandir painel'"
+      >
+        <i class="bi" [class.bi-arrows-angle-expand]="!expandido()" [class.bi-arrows-angle-contract]="expandido()"></i>
+      </button>
+
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="minimizar()"
+        title="Minimizar (a conversa é mantida)"
+        aria-label="Minimizar"
+      >
+        <i class="bi bi-dash-lg"></i>
+      </button>
     </div>
   </header>
 
-  <div class="chat-messages" aria-live="polite">
-    @if (mensagens().length === 0) {
-      <div class="chat-empty">
-        <i class="bi bi-chat-square-text"></i>
-        <h3>Como posso ajudar?</h3>
-        <p>Experimente perguntar:</p>
+  @if (vendoHistorico()) {
+    <div class="chat-history">
+      <div class="history-toolbar">
+        <button type="button" class="btn btn-primary btn-sm" (click)="novaConversa()">
+          <i class="bi bi-plus-lg"></i> Nova conversa
+        </button>
 
-        <ul>
-          <li>Qual é o total empenhado e o total pago?</li>
-          <li>Quais são os maiores empenhos?</li>
-          <li>Existem registros sinalizados para análise?</li>
-          <li>Quais pagamentos estão pendentes?</li>
-        </ul>
+        @if (conversas().length > 0) {
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="limparHistorico()">
+            <i class="bi bi-trash3"></i> Limpar tudo
+          </button>
+        }
       </div>
-    }
 
-    @for (
-      mensagem of mensagens();
-      track rastrearMensagem($index, mensagem)
-    ) {
-      <article class="message">
-        <div class="user-message">
-          <span class="message-label">Você</span>
-          <p>{{ mensagem.pergunta }}</p>
-        </div>
+      @if (conversas().length === 0) {
+        <p class="history-empty">Nenhuma conversa salva ainda. As perguntas que você fizer aparecerão aqui.</p>
+      } @else {
+        <ul class="history-list">
+          @for (conversa of conversas(); track conversa.id) {
+            <li>
+              <button
+                type="button"
+                class="history-item"
+                [class.atual]="conversa.id === conversaAtiva()?.id"
+                (click)="abrirConversa(conversa.id)"
+              >
+                <span class="history-text">
+                  <strong>{{ conversa.titulo }}</strong>
+                  <small>
+                    {{ conversa.atualizadaEm | date: 'dd/MM/yyyy HH:mm' }} ·
+                    {{ conversa.mensagens.length }}
+                    {{ conversa.mensagens.length === 1 ? 'pergunta' : 'perguntas' }}
+                  </small>
+                </span>
 
-        <div class="assistant-message">
-          <span class="message-label">
-            <i class="bi bi-robot"></i>
-            Assistente
-          </span>
-
-          @if (mensagem.carregando) {
-            <div class="loading-message">
-              <span
-                class="spinner-border spinner-border-sm"
-                role="status"
-                aria-hidden="true"
-              ></span>
-              <span>Consultando os dados e preparando a resposta...</span>
-            </div>
+                <span
+                  class="history-delete"
+                  role="button"
+                  tabindex="0"
+                  title="Excluir conversa"
+                  aria-label="Excluir conversa"
+                  (click)="excluirConversa(conversa.id, $event)"
+                  (keydown.enter)="excluirConversa(conversa.id, $event)"
+                >
+                  <i class="bi bi-trash3"></i>
+                </span>
+              </button>
+            </li>
           }
+        </ul>
+      }
+    </div>
+  } @else {
+    <div class="chat-messages" #areaMensagens aria-live="polite">
+      @if (mensagens().length === 0) {
+        <div class="chat-empty">
+          <i class="bi bi-chat-square-text"></i>
+          <h3>Como posso ajudar?</h3>
+          <p>Experimente perguntar:</p>
 
-          @if (mensagem.resposta && !mensagem.carregando) {
-            <div class="response-text">
-              {{ respostaExibida(mensagem) }}
-            </div>
+          <ul>
+            <li>Qual é o total empenhado e o total pago?</li>
+            <li>Quais são os maiores empenhos?</li>
+            <li>Existem registros sinalizados para análise?</li>
+            <li>Quais pagamentos estão pendentes?</li>
+          </ul>
+        </div>
+      }
 
-            @if (temTabelaEmpenhos(mensagem)) {
-              <div class="table-responsive mt-3">
-                <table class="table table-sm table-hover align-middle">
-                  <thead>
-                    <tr>
-                      <th scope="col">Empenho</th>
-                      <th scope="col">Favorecido</th>
-                      <th scope="col">Situação</th>
-                      <th scope="col" class="text-end">Empenhado</th>
-                      <th scope="col" class="text-end">Liquidado</th>
-                      <th scope="col" class="text-end">Pago</th>
+      @for (mensagem of mensagens(); track rastrearMensagem($index, mensagem)) {
+        <article class="message">
+          <div class="user-message">
+            <span class="message-label">Você</span>
+            <p>{{ mensagem.pergunta }}</p>
+          </div>
 
-                      @if (mensagem.intencao === 'anomalias') {
-                        <th scope="col" class="text-end">
-                          Diferença
-                        </th>
+          <div class="assistant-message">
+            <span class="message-label">
+              <i class="bi bi-robot"></i>
+              Assistente
+            </span>
+
+            @if (mensagem.carregando) {
+              <ul class="progress-steps" role="status" aria-live="polite">
+                @for (etapa of mensagem.etapas ?? []; track etapa.id) {
+                  <li class="step" [class]="'step ' + etapa.estado">
+                    @switch (etapa.estado) {
+                      @case ('verificando') {
+                        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
                       }
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    @for (item of mensagem.dados ?? []; track $index) {
-                      @if (item['num_empenho'] != null) {
-                        <tr>
-                          <td>{{ item['num_empenho'] }}</td>
-                          <td>{{ item['nome_favorecido'] ?? '—' }}</td>
-                          <td>{{ item['situacao_pagamento'] ?? '—' }}</td>
-
-                          <td class="text-end">
-                            {{ formatarMoeda(item['vl_empenhado']) }}
-                          </td>
-
-                          <td class="text-end">
-                            {{ formatarMoeda(item['vl_liquidado']) }}
-                          </td>
-
-                          <td class="text-end">
-                            {{ formatarMoeda(item['vl_pago']) }}
-                          </td>
-
-                          @if (mensagem.intencao === 'anomalias') {
-                            <td class="text-end">
-                              {{ formatarDiferenca(item) }}
-                            </td>
-                          }
-                        </tr>
+                      @case ('respondido') {
+                        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                      }
+                      @case ('indisponivel') {
+                        <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+                      }
+                      @case ('pulado') {
+                        <i class="bi bi-skip-forward-circle" aria-hidden="true"></i>
                       }
                     }
-                  </tbody>
-                </table>
-              </div>
+                    <span>{{ textoEtapa(etapa) }}</span>
+                  </li>
+                } @empty {
+                  <li class="step verificando">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>Enviando a pergunta...</span>
+                  </li>
+                }
+              </ul>
+            }
 
-              @if (
-                mensagem.quantidadeResultados !== undefined &&
-                mensagem.quantidadeResultados > (mensagem.dados?.length ?? 0)
-              ) {
-                <p class="text-muted small">
-                  A consulta retornou
-                  {{ mensagem.quantidadeResultados }} registros.
-                  A tabela apresenta os registros individuais disponíveis
-                  nesta resposta.
-                </p>
+            @if (mensagem.resposta && !mensagem.carregando) {
+              <div class="response-text">{{ respostaExibida(mensagem) }}</div>
+
+              @if (temTabelaEmpenhos(mensagem)) {
+                <!-- Rolagem horizontal e vertical para tabelas largas ou longas -->
+                <div class="chat-table-scroll" tabindex="0" role="region" aria-label="Tabela de resultados">
+                  <table class="table table-sm table-hover align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Empenho</th>
+                        <th scope="col">Favorecido</th>
+                        <th scope="col">Situação</th>
+                        <th scope="col" class="text-end">Empenhado</th>
+                        <th scope="col" class="text-end">Liquidado</th>
+                        <th scope="col" class="text-end">Pago</th>
+
+                        @if (mensagem.intencao === 'anomalias') {
+                          <th scope="col" class="text-end">Diferença</th>
+                        }
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      @for (item of mensagem.dados ?? []; track $index) {
+                        @if (item['num_empenho'] != null) {
+                          <tr>
+                            <td class="nowrap">{{ item['num_empenho'] }}</td>
+                            <td class="favorecido-cell">{{ item['nome_favorecido'] ?? '—' }}</td>
+                            <td class="nowrap">{{ item['situacao_pagamento'] ?? '—' }}</td>
+                            <td class="text-end nowrap">{{ formatarMoeda(item['vl_empenhado']) }}</td>
+                            <td class="text-end nowrap">{{ formatarMoeda(item['vl_liquidado']) }}</td>
+                            <td class="text-end nowrap">{{ formatarMoeda(item['vl_pago']) }}</td>
+
+                            @if (mensagem.intencao === 'anomalias') {
+                              <td class="text-end nowrap">{{ formatarDiferenca(item) }}</td>
+                            }
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                <!-- Ações da tabela: baixar relatório e ver mais registros -->
+                <div class="table-actions">
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    [disabled]="exportando() !== null"
+                    (click)="baixarRelatorio(mensagem, 'pdf')"
+                    title="Baixar os registros exibidos em PDF"
+                  >
+                    @if (exportando() === mensagem.id + ':pdf') {
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    } @else {
+                      <i class="bi bi-file-earmark-pdf"></i>
+                    }
+                    PDF
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    [disabled]="exportando() !== null"
+                    (click)="baixarRelatorio(mensagem, 'xlsx')"
+                    title="Baixar os registros exibidos em Excel"
+                  >
+                    @if (exportando() === mensagem.id + ':xlsx') {
+                      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    } @else {
+                      <i class="bi bi-file-earmark-excel"></i>
+                    }
+                    Excel
+                  </button>
+
+                  @if (podeVerMais(mensagem)) {
+                    <button type="button" class="btn btn-outline-primary btn-sm ms-auto" (click)="verMais()">
+                      <i class="bi bi-plus-circle"></i>
+                      Ver mais 10 ({{ restantes(mensagem) | number: '1.0-0' : 'pt-BR' }} restantes)
+                    </button>
+                  }
+                </div>
+
+                @if (erroExportacao()) {
+                  <div class="error-message" role="alert">{{ erroExportacao() }}</div>
+                }
+              }
+
+              @if (mensagem.provedor) {
+                <div class="provider-label">
+                  <i class="bi bi-cpu"></i>
+                  Provedor: {{ nomeProvedor(mensagem.provedor) }}
+                </div>
+              }
+
+              @if (mensagem.aviso) {
+                <div class="sample-warning">
+                  <i class="bi bi-info-circle"></i>
+                  {{ mensagem.aviso }}
+                </div>
               }
             }
 
-            @if (mensagem.provedor) {
-              <div class="provider-label">
-                <i class="bi bi-cpu"></i>
-                Provedor: {{ nomeProvedor(mensagem.provedor) }}
+            @if (mensagem.erro) {
+              <div class="error-message" role="alert">
+                <i class="bi bi-exclamation-triangle"></i>
+                {{ mensagem.erro }}
               </div>
             }
-
-            @if (mensagem.aviso) {
-              <div class="sample-warning">
-                <i class="bi bi-info-circle"></i>
-                {{ mensagem.aviso }}
-              </div>
-            }
-          }
-
-          @if (mensagem.erro) {
-            <div class="error-message" role="alert">
-              <i class="bi bi-exclamation-triangle"></i>
-              {{ mensagem.erro }}
-            </div>
-          }
-        </div>
-      </article>
-    }
-  </div>
-
-  @if (erroGeral()) {
-    <div class="error-message" role="alert">
-      {{ erroGeral() }}
-    </div>
-  }
-
-  <form class="chat-form" (ngSubmit)="enviarPergunta()">
-    <input
-      type="text"
-      name="pergunta"
-      class="form-control"
-      placeholder="Digite sua pergunta sobre as despesas..."
-      [(ngModel)]="pergunta"
-      [disabled]="carregando()"
-      maxlength="1000"
-      autocomplete="off"
-      required
-      aria-label="Pergunta para o assistente"
-    />
-
-    <button
-      type="submit"
-      class="btn btn-primary"
-      [disabled]="carregando() || !pergunta.trim()"
-      aria-label="Enviar pergunta"
-    >
-      @if (carregando()) {
-        <span
-          class="spinner-border spinner-border-sm"
-          aria-hidden="true"
-        ></span>
-      } @else {
-        <i class="bi bi-send"></i>
+          </div>
+        </article>
       }
-      <span>Enviar</span>
-    </button>
-  </form>
+    </div>
 
-  <footer class="chat-footer">
-    As respostas são baseadas nos dados retornados pela API.
-    Confira o aviso sobre a amostra em cada resposta.
-  </footer>
-</section>
+    @if (erroGeral()) {
+      <div class="error-message mx-3" role="alert">{{ erroGeral() }}</div>
+    }
+
+    <form class="chat-form" (ngSubmit)="enviarPergunta()">
+      <input
+        type="text"
+        name="pergunta"
+        class="form-control"
+        placeholder="Digite sua pergunta sobre as despesas..."
+        [(ngModel)]="pergunta"
+        [disabled]="carregando()"
+        maxlength="1000"
+        autocomplete="off"
+        required
+        aria-label="Pergunta para o assistente"
+      />
+
+      <button
+        type="submit"
+        class="btn btn-primary"
+        [disabled]="carregando() || !pergunta.trim()"
+        aria-label="Enviar pergunta"
+      >
+        @if (carregando()) {
+          <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        } @else {
+          <i class="bi bi-send"></i>
+        }
+        <span>Enviar</span>
+      </button>
+    </form>
+
+    <footer class="chat-footer">As respostas são baseadas nos dados retornados pela API.</footer>
+  }
+</aside>

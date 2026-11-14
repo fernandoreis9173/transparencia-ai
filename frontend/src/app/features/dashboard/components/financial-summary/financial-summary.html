@@ -32,7 +32,7 @@
 
       <div class="card-footer">
         <i class="bi bi-receipt"></i>
-        {{ resumo.quantidade_empenhos }} empenhos na amostra
+        {{ resumo.quantidade_empenhos | number: '1.0-0' : 'pt-BR' }} registros
       </div>
     </article>
 
@@ -81,7 +81,7 @@
       </div>
 
       <div class="card-value">
-        {{ resumo.quantidade_anomalias }}
+        {{ resumo.quantidade_anomalias | number: '1.0-0' : 'pt-BR' }}
       </div>
 
       <div class="card-footer warning-text">

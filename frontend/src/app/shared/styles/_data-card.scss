@@ -1,0 +1,133 @@
+// Estilos compartilhados pelos cartões com tabelas PrimeNG.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.expense-card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgb(23 43 77 / 4%);
+}
+
+.expense-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 22px 24px;
+  border-bottom: 1px solid #edf0f5;
+
+  h2 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0;
+    color: #718096;
+    font-size: 13px;
+  }
+}
+
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.empenho-number {
+  color: #2563eb;
+  white-space: nowrap;
+}
+
+.cell-text {
+  min-width: 180px;
+  max-width: 260px;
+}
+
+.money {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-warning {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.status-paid {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.status-partial {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.status-pending {
+  color: #64748b;
+  background: #f1f5f9;
+}
+
+.table-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 120px;
+  color: #718096;
+  font-size: 13px;
+}
+
+.expense-footer {
+  padding: 14px 24px;
+  color: #718096;
+  font-size: 12px;
+  background: #fbfcfe;
+  border-top: 1px solid #edf0f5;
+}
+
+/* Respiro lateral e rolagem horizontal nas tabelas PrimeNG */
+.expense-card ::ng-deep .p-datatable {
+  padding: 0 20px 12px;
+}
+
+.expense-card ::ng-deep .p-datatable-table-container {
+  overflow-x: auto;
+}
+
+.expense-card ::ng-deep .p-tabpanels {
+  padding: 16px 0 8px;
+}
+
+.expense-card ::ng-deep .p-datatable-header {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (max-width: 768px) {
+  .expense-card ::ng-deep .p-datatable {
+    padding: 0 10px 10px;
+  }
+
+  .expense-header {
+    padding: 18px;
+  }
+}

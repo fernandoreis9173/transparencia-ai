@@ -1,0 +1,202 @@
+<section class="expense-card">
+  <header class="expense-header">
+    <div>
+      <h2>Despesas por órgão, unidade e favorecido</h2>
+      <p>Totais calculados sobre toda a base filtrada</p>
+    </div>
+
+    <p-button
+      label="Atualizar"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [outlined]="true"
+      size="small"
+      [disabled]="carregando()"
+      (onClick)="carregar()"
+    />
+  </header>
+
+  @if (erro()) {
+    <div class="alert alert-danger m-3">
+      Não foi possível carregar as tabelas.
+      <button class="btn btn-sm btn-outline-danger ms-2" (click)="carregar()">
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  <p-tabs value="orgaos">
+    <p-tablist>
+      <p-tab value="orgaos">Órgãos ({{ orgaos().length }})</p-tab>
+      <p-tab value="unidades">Unidades orçamentárias ({{ unidades().length }})</p-tab>
+      <p-tab value="favorecidos">Top {{ limiteFavorecidos }} favorecidos</p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+      <!-- Órgãos -->
+      <p-tabpanel value="orgaos">
+        <p-table
+          #tabelaOrgaos
+          [value]="orgaos()"
+          [loading]="carregando()"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} a {last} de {totalRecords} órgãos"
+          [globalFilterFields]="['nome_orgao', 'cod_orgao']"
+          [scrollable]="true"
+          [tableStyle]="{ 'min-width': '48rem' }"
+          size="small"
+          [stripedRows]="true"
+          sortField="total_empenhado"
+          [sortOrder]="-1"
+        >
+          <ng-template #caption>
+            <p-iconfield>
+              <p-inputicon class="pi pi-search" />
+              <input
+                pInputText
+                type="text"
+                placeholder="Buscar órgão"
+                aria-label="Buscar órgão"
+                (input)="tabelaOrgaos.filterGlobal($any($event.target).value, 'contains')"
+              />
+            </p-iconfield>
+          </ng-template>
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="nome_orgao">Órgão <p-sortIcon field="nome_orgao" /></th>
+              <th pSortableColumn="quantidade_empenhos" class="text-end">Empenhos <p-sortIcon field="quantidade_empenhos" /></th>
+              <th pSortableColumn="total_empenhado" class="text-end">Empenhado <p-sortIcon field="total_empenhado" /></th>
+              <th pSortableColumn="total_liquidado" class="text-end">Liquidado <p-sortIcon field="total_liquidado" /></th>
+              <th pSortableColumn="total_pago" class="text-end">Pago <p-sortIcon field="total_pago" /></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr>
+              <td class="cell-text">{{ item.nome_orgao }}</td>
+              <td class="text-end money">{{ item.quantidade_empenhos | number: '1.0-0' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_empenhado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_liquidado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_pago | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="5"><div class="table-state">Nenhum órgão encontrado.</div></td></tr>
+          </ng-template>
+        </p-table>
+      </p-tabpanel>
+
+      <!-- Unidades orçamentárias -->
+      <p-tabpanel value="unidades">
+        <p-table
+          #tabelaUnidades
+          [value]="unidades()"
+          [loading]="carregando()"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} a {last} de {totalRecords} unidades"
+          [globalFilterFields]="['nome_uo', 'cod_uo']"
+          [scrollable]="true"
+          [tableStyle]="{ 'min-width': '52rem' }"
+          size="small"
+          [stripedRows]="true"
+          sortField="total_empenhado"
+          [sortOrder]="-1"
+        >
+          <ng-template #caption>
+            <p-iconfield>
+              <p-inputicon class="pi pi-search" />
+              <input
+                pInputText
+                type="text"
+                placeholder="Buscar unidade"
+                aria-label="Buscar unidade orçamentária"
+                (input)="tabelaUnidades.filterGlobal($any($event.target).value, 'contains')"
+              />
+            </p-iconfield>
+          </ng-template>
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="cod_uo">Código <p-sortIcon field="cod_uo" /></th>
+              <th pSortableColumn="nome_uo">Unidade <p-sortIcon field="nome_uo" /></th>
+              <th pSortableColumn="quantidade_empenhos" class="text-end">Empenhos <p-sortIcon field="quantidade_empenhos" /></th>
+              <th pSortableColumn="total_empenhado" class="text-end">Empenhado <p-sortIcon field="total_empenhado" /></th>
+              <th pSortableColumn="total_liquidado" class="text-end">Liquidado <p-sortIcon field="total_liquidado" /></th>
+              <th pSortableColumn="total_pago" class="text-end">Pago <p-sortIcon field="total_pago" /></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr>
+              <td class="money">{{ item.cod_uo }}</td>
+              <td class="cell-text">{{ item.nome_uo }}</td>
+              <td class="text-end money">{{ item.quantidade_empenhos | number: '1.0-0' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_empenhado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_liquidado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_pago | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="6"><div class="table-state">Nenhuma unidade encontrada.</div></td></tr>
+          </ng-template>
+        </p-table>
+      </p-tabpanel>
+
+      <!-- Favorecidos -->
+      <p-tabpanel value="favorecidos">
+        <p-table
+          #tabelaFavorecidos
+          [value]="favorecidos()"
+          [loading]="carregando()"
+          [paginator]="true"
+          [rows]="10"
+          [rowsPerPageOptions]="[10, 25, 50]"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="{first} a {last} de {totalRecords} favorecidos"
+          [globalFilterFields]="['nome_favorecido', 'cpf_cnpj_favorecido']"
+          [scrollable]="true"
+          [tableStyle]="{ 'min-width': '52rem' }"
+          size="small"
+          [stripedRows]="true"
+        >
+          <ng-template #caption>
+            <p-iconfield>
+              <p-inputicon class="pi pi-search" />
+              <input
+                pInputText
+                type="text"
+                placeholder="Buscar favorecido"
+                aria-label="Buscar favorecido"
+                (input)="tabelaFavorecidos.filterGlobal($any($event.target).value, 'contains')"
+              />
+            </p-iconfield>
+          </ng-template>
+          <ng-template #header>
+            <tr>
+              <th pSortableColumn="nome_favorecido">Favorecido <p-sortIcon field="nome_favorecido" /></th>
+              <th pSortableColumn="quantidade_empenhos" class="text-end">Empenhos <p-sortIcon field="quantidade_empenhos" /></th>
+              <th pSortableColumn="total_empenhado" class="text-end">Empenhado <p-sortIcon field="total_empenhado" /></th>
+              <th pSortableColumn="total_liquidado" class="text-end">Liquidado <p-sortIcon field="total_liquidado" /></th>
+              <th pSortableColumn="total_pago" class="text-end">Pago <p-sortIcon field="total_pago" /></th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-item>
+            <tr>
+              <td class="cell-text">{{ item.nome_favorecido }}</td>
+              <td class="text-end money">{{ item.quantidade_empenhos | number: '1.0-0' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_empenhado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_liquidado | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+              <td class="text-end money">{{ item.total_pago | currency: 'BRL' : 'symbol' : '1.2-2' : 'pt-BR' }}</td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr><td colspan="5"><div class="table-state">Nenhum favorecido encontrado.</div></td></tr>
+          </ng-template>
+        </p-table>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</section>

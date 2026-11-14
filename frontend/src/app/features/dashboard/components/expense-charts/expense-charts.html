@@ -1,9 +1,8 @@
-
 <section class="charts-section">
   <div class="section-heading">
     <div>
       <h2>Análise das despesas</h2>
-      <p>Distribuição e acompanhamento dos dados disponíveis</p>
+      <p>Distribuição e acompanhamento da base, conforme os filtros selecionados</p>
     </div>
 
     <button
@@ -34,94 +33,138 @@
     </div>
   } @else {
     <div class="charts-grid">
-      <article class="chart-card chart-card-wide">
+      <!-- Despesas por unidade -->
+      <article class="chart-card">
         <div class="chart-heading">
           <div>
             <h3>Despesas por unidade</h3>
-            <p>Até 8 unidades, ordenadas pelo valor</p>
+            <p>As 8 unidades com maior valor empenhado</p>
           </div>
-          <span class="chart-icon blue">
-            <i class="bi bi-bar-chart-fill"></i>
-          </span>
+          <span class="chart-icon blue"><i class="bi bi-bar-chart-fill"></i></span>
         </div>
 
-        @if (barData().labels?.length) {
-          <div class="chart-container">
-            <canvas
-              baseChart
-              [type]="'bar'"
-              [data]="barData()"
-              [options]="barOptions">
-            </canvas>
+        @if (unidadesData().labels?.length) {
+          <div class="chart-container tall">
+            <p-chart type="bar" [data]="unidadesData()" [options]="barHorizontalOptions" height="100%" />
           </div>
         } @else {
-          <div class="empty-chart">
-            Não há dados de unidades disponíveis para exibição.
-          </div>
+          <div class="empty-chart">Não há dados de unidades para exibição.</div>
         }
       </article>
 
+      <!-- Despesas por órgão -->
+      <article class="chart-card">
+        <div class="chart-heading">
+          <div>
+            <h3>Despesas por órgão</h3>
+            <p>Os 8 órgãos com maior valor empenhado</p>
+          </div>
+          <span class="chart-icon purple"><i class="bi bi-building"></i></span>
+        </div>
+
+        @if (orgaosData().labels?.length) {
+          <div class="chart-container tall">
+            <p-chart type="bar" [data]="orgaosData()" [options]="barHorizontalOptions" height="100%" />
+          </div>
+        } @else {
+          <div class="empty-chart">Não há dados de órgãos para exibição.</div>
+        }
+      </article>
+
+      <!-- Situação dos pagamentos -->
       <article class="chart-card">
         <div class="chart-heading">
           <div>
             <h3>Situação dos pagamentos</h3>
-            <p>Distribuição dos registros retornados pela API</p>
+            <p>Quantidade de registros por situação</p>
           </div>
-          <span class="chart-icon green">
-            <i class="bi bi-pie-chart-fill"></i>
-          </span>
+          <span class="chart-icon green"><i class="bi bi-pie-chart-fill"></i></span>
         </div>
 
         @if (doughnutData().labels?.length) {
           <div class="chart-container doughnut-container">
-            <canvas
-              baseChart
-              [type]="'doughnut'"
-              [data]="doughnutData()"
-              [options]="doughnutOptions">
-            </canvas>
+            <p-chart type="doughnut" [data]="doughnutData()" [options]="doughnutOptions" height="100%" />
           </div>
         } @else {
-          <div class="empty-chart">
-            Não há dados de pagamentos disponíveis para exibição.
+          <div class="empty-chart">Não há dados de pagamentos para exibição.</div>
+        }
+      </article>
+
+      <!-- Registros sinalizados -->
+      <article class="chart-card">
+        <div class="chart-heading">
+          <div>
+            <h3>Registros sinalizados para análise</h3>
+            <p>Liquidado maior que empenhado. Indica verificação, não irregularidade.</p>
+          </div>
+          <span class="chart-icon red"><i class="bi bi-exclamation-triangle-fill"></i></span>
+        </div>
+
+        @if (anomaliasData().labels?.length) {
+          <div class="chart-container doughnut-container">
+            <p-chart type="doughnut" [data]="anomaliasData()" [options]="doughnutOptions" height="100%" />
           </div>
         }
       </article>
 
+      <!-- Empenhado x liquidado x pago -->
+      <article class="chart-card">
+        <div class="chart-heading">
+          <div>
+            <h3>Empenhado, liquidado e pago</h3>
+            <p>Totais da base filtrada, mantidos como valores distintos</p>
+          </div>
+          <span class="chart-icon amber"><i class="bi bi-cash-stack"></i></span>
+        </div>
+
+        @if (comparativoData().labels?.length) {
+          <div class="chart-container">
+            <p-chart type="bar" [data]="comparativoData()" [options]="comparativoOptions" height="100%" />
+          </div>
+        }
+      </article>
+
+      <!-- Top favorecidos -->
+      <article class="chart-card">
+        <div class="chart-heading">
+          <div>
+            <h3>Maiores favorecidos</h3>
+            <p>Os 10 favorecidos com maior valor empenhado</p>
+          </div>
+          <span class="chart-icon teal"><i class="bi bi-people-fill"></i></span>
+        </div>
+
+        @if (favorecidosData().labels?.length) {
+          <div class="chart-container tall">
+            <p-chart type="bar" [data]="favorecidosData()" [options]="barHorizontalOptions" height="100%" />
+          </div>
+        } @else {
+          <div class="empty-chart">Não há favorecidos para exibição.</div>
+        }
+      </article>
+
+      <!-- Evolução mensal -->
       <article class="chart-card chart-card-wide">
         <div class="chart-heading">
           <div>
             <h3>Evolução mensal das despesas</h3>
-            <p>Valores agrupados por período, conforme a API</p>
+            <p>Valores agrupados por mês de registro do empenho</p>
           </div>
-          <span class="chart-icon purple">
-            <i class="bi bi-graph-up-arrow"></i>
-          </span>
+          <span class="chart-icon purple"><i class="bi bi-graph-up-arrow"></i></span>
         </div>
 
         @if (!semDadosMensais() && lineData().labels?.length) {
           <div class="chart-container line-container">
-            <canvas
-              baseChart
-              [type]="'line'"
-              [data]="lineData()"
-              [options]="lineOptions">
-            </canvas>
+            <p-chart type="line" [data]="lineData()" [options]="lineOptions" height="100%" />
           </div>
         } @else {
           <div class="empty-chart">
             Não há dados mensais suficientes para exibir uma evolução.
-            Isso pode ocorrer quando a amostra contém apenas um período
+            Isso pode ocorrer quando os filtros selecionados abrangem apenas um período
             ou quando o endpoint não retorna agrupamentos mensais.
           </div>
         }
       </article>
     </div>
   }
-
-  <p class="data-disclaimer">
-    <i class="bi bi-info-circle me-1"></i>
-    Os gráficos refletem a amostra de desenvolvimento disponível.
-    Eles não representam o total de despesas do Estado de São Paulo.
-  </p>
 </section>

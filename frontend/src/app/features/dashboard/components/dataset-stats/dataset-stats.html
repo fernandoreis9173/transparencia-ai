@@ -1,0 +1,27 @@
+<section class="stats-bar" aria-label="Quantidades da base filtrada">
+  @for (item of indicadores; track item.rotulo) {
+    <article class="stat" [title]="item.dica">
+      <span class="stat-icon" [class]="item.cor">
+        <i class="bi" [class]="item.icone"></i>
+      </span>
+
+      <div class="stat-body">
+        <span class="stat-label">{{ item.rotulo }}</span>
+
+        @if (carregando()) {
+          <span class="stat-skeleton"></span>
+        } @else if (erro()) {
+          <span class="stat-error">indisponível</span>
+        } @else if (contagens(); as c) {
+          <strong class="stat-value">{{ item.valor(c) | number: '1.0-0' : 'pt-BR' }}</strong>
+        }
+      </div>
+    </article>
+  }
+
+  @if (erro()) {
+    <button type="button" class="btn btn-sm btn-outline-danger stat-retry" (click)="carregar()">
+      Tentar novamente
+    </button>
+  }
+</section>
