@@ -193,7 +193,7 @@
             }
 
             @if (mensagem.resposta && !mensagem.carregando) {
-              <div class="response-text">{{ respostaExibida(mensagem) }}</div>
+              <div class="response-text" [innerHTML]="respostaExibida(mensagem) | markdown"></div>
 
               @if (temTabelaEmpenhos(mensagem)) {
                 <!-- Rolagem horizontal e vertical para tabelas largas ou longas -->

@@ -236,8 +236,51 @@
 .response-text {
   margin-top: 8px;
   line-height: 1.7;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+
+  // Conteúdo gerado a partir do Markdown da resposta (ver markdown.pipe.ts).
+  p,
+  ul,
+  ol {
+    margin: 0 0 0.6em;
+  }
+
+  ul,
+  ol {
+    padding-left: 1.4em;
+
+    ul,
+    ol {
+      margin: 0.2em 0 0;
+    }
+  }
+
+  li + li {
+    margin-top: 0.25em;
+  }
+
+  h4,
+  h5,
+  h6 {
+    margin: 0.8em 0 0.4em;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  code {
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.06);
+    font-size: 0.9em;
+  }
+
+  hr {
+    margin: 0.8em 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 /* Tabelas com rolagem horizontal e vertical */

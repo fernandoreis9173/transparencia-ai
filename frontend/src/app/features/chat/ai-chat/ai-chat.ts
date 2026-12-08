@@ -21,6 +21,7 @@ import {
 } from '../../../core/services/chat.service';
 import { ChatHistoryService, EtapaChat, MensagemChat } from '../../../core/services/chat-history.service';
 import { ExportRelatorioService, FormatoRelatorio } from '../../../core/services/export-relatorio.service';
+import { MarkdownPipe } from './markdown.pipe';
 
 /**
  * Assistente flutuante: um botão fixo no canto direito abre um painel lateral,
@@ -30,7 +31,7 @@ import { ExportRelatorioService, FormatoRelatorio } from '../../../core/services
 @Component({
   selector: 'app-ai-chat',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [FormsModule, DatePipe, DecimalPipe, MarkdownPipe],
   styleUrl: './ai-chat.scss',
   templateUrl: './ai-chat.html',
 })
